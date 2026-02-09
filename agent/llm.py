@@ -242,4 +242,4 @@ class LLMClientImproved:
 
 
 # Create global improved LLM client
-llm_client_improved = LLMClientImproved()
+llm_client = LLMClientImproved()

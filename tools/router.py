@@ -6,6 +6,10 @@ Routes tool calls to appropriate handlers.
 
 from tools import filesystem, browser, web_search
 from agent.confirmation import confirmation_manager
+import time
+import concurrent.futures
+from config import config
+from tools.metrics import metrics
 
 
 def get_all_tools() -> list[dict]:
@@ -56,10 +60,22 @@ def execute_tool(tool_name: str, arguments: dict, ask_confirmation: bool = True)
     if module is None:
         return f"Error: Unknown tool '{tool_name}'"
     
+    start_time = time.time()
+    success = False
     try:
-        return module.execute_tool(tool_name, **arguments)
+        # Use ThreadPoolExecutor for timeout support (Windows compatible)
+        with concurrent.futures.ThreadPoolExecutor() as executor:
+            future = executor.submit(module.execute_tool, tool_name, **arguments)
+            result = future.result(timeout=config.TOOL_TIMEOUT)
+            success = True
+            return result
+    except concurrent.futures.TimeoutError:
+        return f"⏱️ Tool execution timeout after {config.TOOL_TIMEOUT}s"
     except Exception as e:
         return f"Error executing tool '{tool_name}': {str(e)}"
+    finally:
+        duration = time.time() - start_time
+        metrics.record_call(tool_name, duration, success)
 
 
 def get_tool_categories() -> dict:

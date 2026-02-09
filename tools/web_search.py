@@ -7,6 +7,7 @@ Web search using DuckDuckGo (free, no API key required).
 from ddgs import DDGS
 import httpx
 from typing import Optional
+from tools.cache import cached
 
 
 def get_tool_definitions() -> list[dict]:
@@ -74,6 +75,7 @@ def get_tool_definitions() -> list[dict]:
     ]
 
 
+@cached(ttl=3600)
 def web_search(query: str, max_results: int = 5) -> str:
     """
     Search the web using DuckDuckGo.

@@ -9,6 +9,7 @@ import shutil
 from pathlib import Path
 from typing import Optional
 from datetime import datetime
+from config import config
 
 
 def get_tool_definitions() -> list[dict]:
@@ -165,8 +166,27 @@ def get_tool_definitions() -> list[dict]:
     ]
 
 
+
+def is_safe_path(path: str) -> bool:
+    """Check if path is safe to access."""
+    try:
+        path_obj = Path(path).resolve()
+        path_str = str(path_obj)
+        
+        # Check against dangerous paths
+        for dangerous in config.DANGEROUS_PATHS:
+            if path_str.lower().startswith(dangerous.lower()):
+                return False
+        return True
+    except Exception:
+        return False
+
+
 def read_file(path: str) -> str:
     """Read the contents of a file."""
+    if not is_safe_path(path):
+        return "❌ Error: Access to system files denied for safety"
+
     try:
         file_path = Path(path)
         if not file_path.exists():
@@ -184,6 +204,8 @@ def read_file(path: str) -> str:
 
 def write_file(path: str, content: str) -> str:
     """Write content to a file."""
+    if not is_safe_path(path):
+        return "❌ Error: Access to system files denied for safety"
     try:
         file_path = Path(path)
         file_path.parent.mkdir(parents=True, exist_ok=True)
@@ -198,6 +220,8 @@ def write_file(path: str, content: str) -> str:
 
 def list_directory(path: str) -> str:
     """List files and folders in a directory."""
+    if not is_safe_path(path):
+        return "❌ Error: Access to system files denied for safety"
     try:
         dir_path = Path(path)
         if not dir_path.exists():
@@ -229,6 +253,8 @@ def list_directory(path: str) -> str:
 
 def create_directory(path: str) -> str:
     """Create a new directory."""
+    if not is_safe_path(path):
+        return "❌ Error: Access to system files denied for safety"
     try:
         dir_path = Path(path)
         dir_path.mkdir(parents=True, exist_ok=True)
@@ -239,6 +265,8 @@ def create_directory(path: str) -> str:
 
 def move_file(source: str, destination: str) -> str:
     """Move or rename a file or directory."""
+    if not is_safe_path(source) or not is_safe_path(destination):
+        return "❌ Error: Access to system files denied for safety"
     try:
         source_path = Path(source)
         if not source_path.exists():
@@ -255,6 +283,8 @@ def move_file(source: str, destination: str) -> str:
 
 def delete_file(path: str) -> str:
     """Delete a file or empty directory."""
+    if not is_safe_path(path):
+        return "❌ Error: Access to system files denied for safety"
     try:
         file_path = Path(path)
         if not file_path.exists():
@@ -272,6 +302,8 @@ def delete_file(path: str) -> str:
 
 def get_file_info(path: str) -> str:
     """Get information about a file."""
+    if not is_safe_path(path):
+        return "❌ Error: Access to system files denied for safety"
     try:
         file_path = Path(path)
         if not file_path.exists():
@@ -293,6 +325,8 @@ def get_file_info(path: str) -> str:
 
 def search_files(directory: str, pattern: str) -> str:
     """Search for files matching a pattern."""
+    if not is_safe_path(directory):
+        return "❌ Error: Access to system files denied for safety"
     try:
         dir_path = Path(directory)
         if not dir_path.exists():

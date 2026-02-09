@@ -14,9 +14,9 @@ class ConversationManager:
     """Manages conversation history for the AI agent."""
     
     # Maximum number of messages to keep in history (excluding system prompt)
-    MAX_MESSAGES: int = 15
+    MAX_MESSAGES: int = 30
     # Maximum characters for a single tool result content before truncation
-    MAX_CONTENT_LENGTH: int = 3000
+    MAX_CONTENT_LENGTH: int = 8000
     
     def __init__(self):
         """Initialize conversation manager with system prompt."""
@@ -51,7 +51,7 @@ class ConversationManager:
     def add_tool_result(self, tool_call_id: str, tool_name: str, result: str) -> dict:
         """Add a tool execution result to the conversation."""
         # Truncate content if it's too long (e.g. big web pages)
-        truncated_result = self.truncate_content(result)
+        truncated_result = self.smart_truncate(result)
         
         message = {
             "role": "tool",
@@ -63,11 +63,17 @@ class ConversationManager:
         self.trim_history()
         return message
 
-    def truncate_content(self, content: str) -> str:
-        """Truncate content if it exceeds MAX_CONTENT_LENGTH."""
-        if len(content) > self.MAX_CONTENT_LENGTH:
-            return content[:self.MAX_CONTENT_LENGTH] + "... [CONTENT TRUNCATED]"
-        return content
+    def smart_truncate(self, content: str) -> str:
+        """Smart truncation keeping beginning and end."""
+        if len(content) <= self.MAX_CONTENT_LENGTH:
+            return content
+        
+        half = self.MAX_CONTENT_LENGTH // 2
+        return (
+            f"{content[:half]}\n\n"
+            "... [MIDDLE CONTENT TRUNCATED FOR BREVITY] ...\n\n"
+            f"{content[-half:]}"
+        )
 
     def trim_history(self):
         """Trim history to stay within MAX_MESSAGES, keeping the system prompt."""
